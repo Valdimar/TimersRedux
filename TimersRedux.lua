@@ -8,7 +8,7 @@ Drawn with nui (nui_view.lua); classic.lua is the plain display it falls back to
 
 _addon.name = 'TimersRedux'
 _addon.author = 'Valdimar'
-_addon.version = '2.10'
+_addon.version = '2.11'
 _addon.commands = {'timersredux', 'trx', 'timers'}      -- 'timers' is what other addons send
 
 -- Says in chat when a newer version is on GitHub (once per load; see update_check.lua)

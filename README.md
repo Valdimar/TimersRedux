@@ -1,6 +1,6 @@
 # TimersRedux
 
-**Version 2.10**
+**Version 2.11**
 
 A Lua addon version of Windower 4's **Timers** plugin: recast bars, durations of the buffs you cast,
 and custom timers. It uses the plugin's own settings names, commands and icon folder.
@@ -10,9 +10,9 @@ There are three windows, each placed on its own:
 - **Cooldowns** and **Buffs**: a row for each timer, with the icon, the name and the time over a bar, like
   the plugin. The `-` button in the title bar minimizes the window.
   Each hides while nothing is running in it.
-- **TRX**, a small one to keep off to the side: `C` (cooldowns) and `B` (buffs), each with a button that
-  minimizes (`-`) or brings back (`+`) that window. A letter is bright while something is running there, even
-  when its window is minimized.
+- **TRX**, a small one to keep off to the side: `C (2)` (cooldowns) and `B (0)` (buffs), with how many timers
+  each window has, and a button that minimizes (`-`) or brings back (`+`) that window. The number is always
+  there, even at 0 or while the window is minimized; the text is bright while something is running.
 
 All of them disappear while you change zones and come back once you've loaded in.
 

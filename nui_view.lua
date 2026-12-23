@@ -335,24 +335,27 @@ local function build(group, list, l, indent, looks, x, y, w)
     return b:out()
 end
 
--- The small window: C and B, each with its button. A letter is bright while something is running there.
+-- The small window: C and B, each with how many timers its window shows (or would, if it's minimized) and its
+-- button. A letter is bright while something is running there.
 local SHORT = {Recast = 'C', Buffs = 'B'}
 local function build_control(counts)
     local b = L.new()
     buttons.Control = {}
     local pad, top, gap, apart, bw = 10, 10, 5, 12, button_w()
     local x, y = floor(to_lua(settings.ControlX) + 0.5), floor(to_lua(settings.ControlY) + 0.5)
-    local inner = apart
+    -- room for two digits, so the window doesn't change width
+    local inner, label = apart, {}
     for _, group in ipairs(GROUPS) do
-        inner = inner + measure(moji, SHORT[group]) + gap + bw
+        label[group] = measure(moji, SHORT[group] .. ' (00)')
+        inner = inner + label[group] + gap + bw
     end
     local w = floor(max(pad * 2 + inner, measure(wtitle, TITLE.Control) + 47 + 14) + 0.5)
     local h = top + BUTTON_H + 9
     b:window(x, y, w, h, TITLE.Control)
     local at = x + floor((w - inner) / 2)
     for _, group in ipairs(GROUPS) do
-        b:text(at, y + top, SHORT[group], counts[group] > 0 and 'FFFFFFFF' or DIM)
-        at = at + measure(moji, SHORT[group]) + gap
+        b:text(at, y + top, ('%s (%d)'):format(SHORT[group], counts[group]), counts[group] > 0 and 'FFFFFFFF' or DIM)
+        at = at + label[group] + gap
         button(b, 'Control', group, at, y + top)
         at = at + bw + apart
     end
@@ -380,8 +383,8 @@ function view.draw(groups, now, placing)
     end
     local lists, plans, counts = {}, {}, {}
     for _, group in ipairs(GROUPS) do
-        counts[group] = #groups[group]
         lists[group] = rows.pick(groups[group], settings[group .. 'TimerLimit'], settings)
+        counts[group] = #lists[group]
         plans[group] = {plan(lists[group], now)}
     end
     for _, group in ipairs(GROUPS) do
