@@ -16,7 +16,7 @@ local LAYER = {Recast = 1, Buffs = 2, Control = 3}
 local TITLE = {Recast = 'Cooldowns', Buffs = 'Buffs', Control = 'TRX'}
 
 local DIM = 'A8A8A8FF'
-local GAP = 14                          -- between a name and its time
+local GAP = 8                           -- between a name and its time
 local ICON, SMALL = 26, 16
 
 local settings
@@ -31,7 +31,6 @@ local sent = {}                         -- group -> the layer text nui has; clea
 local up = {}                           -- group -> true while its window is on screen
 local rects = {}                        -- group -> {x, y, w, h} as drawn
 local pictures = {}                     -- path -> {handle, w, h}
-local widest = {}                       -- group -> widest it's been, so the windows don't shift about
 local buttons = {}                      -- window -> {{x0, y0, x1, y1, group}}
 local hover                             -- the button under the mouse, as window .. group
 local press                             -- the one the mouse went down on
@@ -151,7 +150,6 @@ function view.apply()
         apply_screen()
         sent = {}
     end
-    widest = {}
 end
 
 -- Full rows: icon, then name and time over the bar. SlimMode: a small icon and a thin bar.
@@ -187,14 +185,25 @@ local function strip(b, name, x, y, w, h, tint)
     b:pic(pic.handle, x + w - cap, y, cap, h, 4, 0, 4, pic.h, tint, 'linear')
 end
 
+-- Shortens a name to fit, keeping a tag at its end: "Carcharian V.. [Bob]".
 local function cut(text, room)
     if measure(moji, text) <= room then
         return text
     end
-    while #text > 1 and measure(moji, text .. '..') > room do
-        text = text:sub(1, -2)
+    local name, tag = text:match('^(.-)( %[[^%]]*%])$')
+    if not name or measure(moji, tag) > room * 0.6 then
+        name, tag = text, ''
     end
-    return text .. '..'
+    while #name > 1 and measure(moji, name .. '..' .. tag) > room do
+        name = name:sub(1, -2)
+    end
+    return name:gsub('%s+$', '') .. '..' .. tag
+end
+
+-- Cooldowns and Buffs are always this wide, whatever is in them.
+local function window_width()
+    local title = max(measure(wtitle, TITLE.Recast), measure(wtitle, TITLE.Buffs)) + 47 + 14
+    return floor(max((tonumber(settings.Width) or 190) + layout().pad * 2, title) + 0.5)
 end
 
 -- The minimize (-) or maximize (+) button for a window, drawn like Nexus's. Its top left corner is x, y.
@@ -212,23 +221,18 @@ local function button(b, window, group, x, y)
     table.insert(buttons[window], {x0 = x, y0 = y, x1 = x + w, y1 = y + BUTTON_H, group = group})
 end
 
--- How each row looks and how wide the window has to be.
-local function plan(group, list, now)
+-- How each row looks.
+local function plan(list, now)
     local l = layout()
     local indent = l.icon > 0 and l.icon + 5 or 0
-    local w = max((tonumber(settings.Width) or 190) + l.pad * 2, measure(wtitle, TITLE[group]) + 47 + 14)
     local looks = {}
     for i, timer in ipairs(list) do
         local look = rows.look(timer, now, settings)
         look.name = ascii(timer.name)
         look.time_w = max(measure(moji, look.time), measure(moji, timer.total >= 3600 and '0:00:00' or '00:00'))
         looks[i] = look
-        if settings.ExtendText then
-            w = max(w, l.pad * 2 + indent + measure(moji, look.name) + GAP + look.time_w)
-        end
     end
-    widest[group] = max(widest[group] or 0, floor(w + 0.5))
-    return l, indent, looks, widest[group]
+    return l, indent, looks
 end
 
 local function build(group, list, l, indent, looks, x, y, w)
@@ -326,14 +330,15 @@ function view.draw(groups, now, placing)
     for _, group in ipairs(GROUPS) do
         counts[group] = #groups[group]
         lists[group] = rows.pick(groups[group], settings[group .. 'TimerLimit'], settings)
-        plans[group] = {plan(group, lists[group], now)}
+        plans[group] = {plan(lists[group], now)}
     end
     for _, group in ipairs(GROUPS) do
         if not placing and (settings[group .. 'Min'] or settings.AutoHide and #lists[group] == 0) then
             remove(group)
         else
-            local l, indent, looks, w = unpack(plans[group])
-            local ux, uy = rows.spot(group, to_ui(widest.Recast), to_ui(widest.Buffs), settings)
+            local l, indent, looks = unpack(plans[group])
+            local w = window_width()
+            local ux, uy = rows.spot(group, to_ui(w), to_ui(w), settings)
             local problem = send(group, build(group, lists[group], l, indent, looks,
                 floor(to_lua(ux) + 0.5), floor(to_lua(uy) + 0.5), w))
             if problem then
@@ -352,8 +357,8 @@ function view.spot(group)
     if group == 'Control' then
         return settings.ControlX, settings.ControlY
     end
-    local base = to_ui((tonumber(settings.Width) or 190) + (settings.Frame and 20 or 0))
-    local x, y = rows.spot(group, widest.Recast and to_ui(widest.Recast) or base, widest.Buffs and to_ui(widest.Buffs) or base, settings)
+    local w = to_ui(window_width())
+    local x, y = rows.spot(group, w, w, settings)
     return floor(x + 0.5), floor(y + 0.5)
 end
 

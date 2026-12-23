@@ -1,6 +1,6 @@
 # TimersRedux
 
-**Version 2.8**
+**Version 2.9**
 
 A Lua addon version of Windower 4's **Timers** plugin: recast bars, durations of the buffs you cast,
 and custom timers. It uses the plugin's own settings names, commands and icon folder.
@@ -56,7 +56,7 @@ a small clock.
 | `//trx show` / `hide` / `toggle` | All the windows |
 | `//trx lock` / `unlock` | Stop or allow dragging |
 | `//trx size <50-300>` | Size in percent (100 = the size of the game's own windows) |
-| `//trx width <120-600>` | Narrowest a row gets (default 190) |
+| `//trx width <120-600>` | Width of Cooldowns and Buffs (default 190). Both are always the same width, whatever is in them; a name that doesn't fit is shortened, keeping its tag (`Carcharian V.. [Bob]`) |
 | `//trx slim [on\|off]` | Smaller rows |
 | `//trx side [on\|off]` | Keep Buffs beside Cooldowns, moving together (off) |
 | `//trx frame [on\|off]` / `titles [on\|off]` | The game's window frame / the titles (both on) |
@@ -86,9 +86,8 @@ you're on. After editing by hand: `//trx reload`.
 - `Show1HourName`: the SP ability's own name (Spirit Surge) instead of "SP Ability".
 - `DisplaySelfSingleTargetBuffs`, `DisplaySelfTargetAoEBuffs`: buffs on you alone / on you and others.
 - `FlashDuration`: seconds a finished bar flashes before it goes.
-- `ExtendText`: a window widens to fit long names; off, they're cut short.
 - `GraphicalMode` off: names and times only, no icons or bars.
-- `FontName`, `FontSize`, `FontBold`, `Stroke`, and `TextA` are for the plain bars only: nui uses the
+- `ExtendText`, `FontName`, `FontSize`, `FontBold`, `Stroke`, and `TextA` are for the plain bars only: nui uses the
   game's font. `CustomX`, `CustomY` and `CustomTimerLimit` aren't used any more.
 
 ## Good to know

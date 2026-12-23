@@ -8,7 +8,7 @@ Drawn with nui (nui_view.lua); classic.lua is the plain display it falls back to
 
 _addon.name = 'TimersRedux'
 _addon.author = 'Valdimar'
-_addon.version = '2.8'
+_addon.version = '2.9'
 _addon.commands = {'timersredux', 'trx', 'timers'}      -- 'timers' is what other addons send
 
 -- Says in chat when a newer version is on GitHub (once per load; see update_check.lua)
@@ -491,7 +491,7 @@ local HELP = {
     '//trx show|hide|toggle   all the windows',
     '//trx lock|unlock   stop or allow dragging',
     '//trx size <50-300>   size in percent',
-    '//trx width <120-600>   narrowest the windows get',
+    '//trx width <120-600>   width of Cooldowns and Buffs',
     '//trx side [on|off]   keep buffs beside cooldowns, moving together',
     '//trx frame|titles [on|off]   the game\'s window frame / its title',
     '//trx slim [on|off]   smaller rows',
