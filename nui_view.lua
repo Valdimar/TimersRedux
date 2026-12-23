@@ -34,6 +34,7 @@ local pictures = {}                     -- path -> {handle, w, h}
 local buttons = {}                      -- window -> {{x0, y0, x1, y1, group}}
 local hover                             -- the button under the mouse, as window .. group
 local press                             -- the one the mouse went down on
+local shown, heights = {}, {}           -- Cooldowns and Buffs as last drawn: on screen, height
 local drag
 
 local function color(r, g, b, a)
@@ -221,6 +222,61 @@ local function button(b, window, group, x, y)
     table.insert(buttons[window], {x0 = x, y0 = y, x1 = x + w, y1 = y + BUTTON_H, group = group})
 end
 
+local function window_height(count)
+    local l = layout()
+    if count == 0 then
+        return l.top + l.bottom + 17
+    end
+    return l.top + l.bottom + count * l.row + (count - 1) * (tonumber(settings.BarSpacing) or 0)
+end
+
+-- Snapping ------------------------------------------------------------------------------------
+
+local NEAR, ALONG = 14, 40      -- how close the edges have to be, and how far out of line they may be
+
+-- Space between snapped windows. A frame's title and button stick out 8 above it.
+local function gaps()
+    return settings.Frame and 2 or 8, settings.Frame and 8 or 4
+end
+
+local function attached()
+    return settings.Attach ~= 'none' and settings.Attach or nil
+end
+
+local function buffs_at(side, cx, cy, showing)
+    local across, down = gaps()
+    return rows.beside(side, cx, cy, window_width(), heights.Recast or window_height(1),
+        heights.Buffs or window_height(1), showing, across, down)
+end
+
+-- Top left corner of Cooldowns or Buffs, in Lua units.
+local function place(group)
+    local cx, cy = to_lua(settings.RecastX), to_lua(settings.RecastY)
+    if group == 'Recast' then
+        return cx, cy
+    elseif attached() then
+        return buffs_at(attached(), cx, cy, shown.Recast)
+    end
+    return to_lua(settings.BuffsX), to_lua(settings.BuffsY)
+end
+
+-- The side Buffs at bx, by is close enough to snap to, with Cooldowns at cx, cy; and where it would sit.
+local function snap_side(bx, by, cx, cy)
+    local best, gap, sx, sy
+    for _, side in ipairs(rows.SIDES) do
+        local tx, ty = buffs_at(side, cx, cy, true)
+        local dx, dy = math.abs(bx - tx), math.abs(by - ty)
+        local edge, along = dx, dy
+        if side == 'below' or side == 'above' then
+            edge, along = dy, dx
+        end
+        if edge <= NEAR and along <= ALONG and (not gap or edge + along < gap) then
+            best, gap, sx, sy = side, edge + along, tx, ty
+        end
+    end
+    return best, sx, sy
+end
+
 -- How each row looks.
 local function plan(list, now)
     local l = layout()
@@ -237,11 +293,7 @@ end
 
 local function build(group, list, l, indent, looks, x, y, w)
     local spacing = tonumber(settings.BarSpacing) or 0
-    local count = max(1, #list)
-    local h = l.top + l.bottom + count * l.row + (count - 1) * spacing
-    if #list == 0 then
-        h = l.top + l.bottom + 17
-    end
+    local h = window_height(#list)
     local b = L.new()
     buttons[group] = {}
     if settings.Frame then
@@ -333,14 +385,17 @@ function view.draw(groups, now, placing)
         plans[group] = {plan(lists[group], now)}
     end
     for _, group in ipairs(GROUPS) do
-        if not placing and (settings[group .. 'Min'] or settings.AutoHide and #lists[group] == 0) then
+        shown[group] = placing or not (settings[group .. 'Min'] or settings.AutoHide and #lists[group] == 0)
+        heights[group] = window_height(#lists[group])
+    end
+    for _, group in ipairs(GROUPS) do
+        if not shown[group] then
             remove(group)
         else
             local l, indent, looks = unpack(plans[group])
-            local w = window_width()
-            local ux, uy = rows.spot(group, to_ui(w), to_ui(w), settings)
+            local x, y = place(group)
             local problem = send(group, build(group, lists[group], l, indent, looks,
-                floor(to_lua(ux) + 0.5), floor(to_lua(uy) + 0.5), w))
+                floor(x + 0.5), floor(y + 0.5), window_width()))
             if problem then
                 return problem
             end
@@ -357,9 +412,8 @@ function view.spot(group)
     if group == 'Control' then
         return settings.ControlX, settings.ControlY
     end
-    local w = to_ui(window_width())
-    local x, y = rows.spot(group, w, w, settings)
-    return floor(x + 0.5), floor(y + 0.5)
+    local x, y = place(group)
+    return floor(to_ui(x) + 0.5), floor(to_ui(y) + 0.5)
 end
 
 -- The window and the button at x, y (Lua units).
@@ -378,6 +432,39 @@ local function under(x, y)
     end
 end
 
+-- Moves the dragged window's corner to x, y (Lua units), kept on the screen and snapped if it's close.
+local function drag_to(x, y)
+    local ws = windower.get_windower_settings()
+    local r = rects[drag.window] or {w = 0, h = 0}
+    local w, h = r.w, r.h
+    local x0, y0, x1, y1 = 0, 8, to_lua(ws.ui_x_res) - w, to_lua(ws.ui_y_res) - h
+    if drag.key == 'Recast' and attached() then
+        -- room for Buffs too
+        local bx, by = buffs_at(attached(), 0, 0, shown.Recast)
+        local hc, hb = shown.Recast and heights.Recast or 0, shown.Buffs and heights.Buffs or 0
+        if shown.Buffs then
+            x0, x1 = max(0, -bx), min(x1, x1 - bx)
+            y0 = max(8, 8 - by)
+            y1 = to_lua(ws.ui_y_res) - max(hc, by + hb)
+        end
+    end
+    x, y = max(x0, min(x, x1)), max(y0, min(y, y1))
+    drag.attach = nil
+    if drag.key == 'Buffs' then
+        settings.Attach = settings.Snap and shown.Recast
+            and snap_side(x, y, to_lua(settings.RecastX), to_lua(settings.RecastY)) or 'none'
+    elseif drag.key == 'Recast' and not attached() and settings.Snap and shown.Buffs then
+        local bx, by = to_lua(settings.BuffsX), to_lua(settings.BuffsY)
+        local side, sx, sy = snap_side(bx, by, x, y)
+        if side then
+            drag.attach = side      -- joined when it's let go
+            x, y = x + bx - sx, y + by - sy
+        end
+    end
+    settings[drag.key .. 'X'] = floor(to_ui(x) + 0.5)
+    settings[drag.key .. 'Y'] = floor(to_ui(y) + 0.5)
+end
+
 -- Windower mouse event. Returns true to keep it from the game, and what happened: 'redraw', 'dropped',
 -- or 'button' and the group it's for.
 function view.mouse(kind, mx, my)
@@ -390,11 +477,7 @@ function view.mouse(kind, mx, my)
     local x, y = to_lua(mx), to_lua(my)
     if kind == 0 then
         if drag then
-            local ws = windower.get_windower_settings()
-            local r = rects[drag.window] or {w = 0, h = 0}
-            local wide, high = to_ui(r.w), to_ui(r.h)
-            settings[drag.key .. 'X'] = floor(max(0, min(to_ui(x - drag.dx), ws.ui_x_res - wide)) + 0.5)
-            settings[drag.key .. 'Y'] = floor(max(to_ui(8), min(to_ui(y - drag.dy), ws.ui_y_res - high)) + 0.5)
+            drag_to(x - drag.dx, y - drag.dy)
             return true, 'redraw'
         end
         local window, hit = under(x, y)
@@ -409,13 +492,16 @@ function view.mouse(kind, mx, my)
             press = window .. hit.group
             return true
         elseif window and not settings.Lock then
-            local key = settings.SideBySide and window ~= 'Control' and 'Recast' or window
+            -- Buffs snapped to a Cooldowns that isn't showing moves the pair: there's nothing to pull it off.
+            local key = window == 'Buffs' and attached() and not shown.Recast and 'Recast' or window
             local ux, uy = view.spot(key)
             drag = {window = window, key = key, dx = x - to_lua(ux), dy = y - to_lua(uy)}
             return true
         end
     elseif kind == 2 then
         if drag then
+            settings.Attach = drag.attach or settings.Attach
+            settings.BuffsX, settings.BuffsY = view.spot('Buffs')
             drag = nil
             return true, 'dropped'
         elseif press then

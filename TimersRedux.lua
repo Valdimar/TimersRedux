@@ -8,7 +8,7 @@ Drawn with nui (nui_view.lua); classic.lua is the plain display it falls back to
 
 _addon.name = 'TimersRedux'
 _addon.author = 'Valdimar'
-_addon.version = '2.9'
+_addon.version = '2.10'
 _addon.commands = {'timersredux', 'trx', 'timers'}      -- 'timers' is what other addons send
 
 -- Says in chat when a newer version is on GitHub (once per load; see update_check.lua)
@@ -49,7 +49,9 @@ local defaults = {
     Stroke = false,
     -- The addon's own.
     Display = 'nui', Visible = true, Lock = false, HideInCutscene = true, HideInMenus = false,
-    SideBySide = false, Frame = true, Titles = true, Width = 190, Size = 100, Scale = 'ui', Mouse = 'ui',
+    SideBySide = false,             -- 2.1's way of joining the windows: Attach now
+    Snap = true, Attach = 'none',   -- join windows dragged together; where Buffs is joined to Cooldowns
+    Frame = true, Titles = true, Width = 190, Size = 100, Scale = 'ui', Mouse = 'ui',
     RecastMin = false, BuffsMin = false,            -- minimized
     Control = true, ControlX = 900, ControlY = 50,  -- the small window with the buttons
     AutoHide = true,                               -- hide a window with nothing in it
@@ -226,10 +228,10 @@ local function windows()
 end
 
 -- Once per character: buffs on (2.1), separate framed windows with the small one beside them (2.2),
--- empty windows hidden (2.5).
+-- empty windows hidden (2.5), side by side is now a snap (2.10).
 local function upgrade()
     local from = settings.Layout
-    if from >= 25 then
+    if from >= 26 then
         return
     end
     if from < 21 then
@@ -246,7 +248,13 @@ local function upgrade()
         settings.ControlX = settings.RecastX >= 160 and settings.RecastX - 160 or settings.BuffsX + apart
         settings.ControlY = settings.RecastY
     end
-    settings.Layout, settings.AutoHide = 25, true
+    if from < 25 then
+        settings.AutoHide = true
+    end
+    if settings.SideBySide then
+        settings.SideBySide, settings.Attach = false, 'right'
+    end
+    settings.Layout = 26
     settings:save()
     apply_settings()
 end
@@ -394,13 +402,6 @@ windower.register_event('logout', function()
     display().hide()
 end)
 
--- Dropped past the right edge, the pair is drawn at the edge: save that spot, not the one off screen.
-local function keep_on_screen(shown)
-    if settings.SideBySide then
-        settings.RecastX = shown.spot('Recast')
-    end
-end
-
 windower.register_event('mouse', function(kind, x, y, delta, blocked)
     if mode == 'nui' then
         if blocked then
@@ -408,7 +409,6 @@ windower.register_event('mouse', function(kind, x, y, delta, blocked)
         end
         local keep, what, group = view.mouse(kind, x, y)
         if what == 'dropped' then
-            keep_on_screen(view)
             settings:save()
         elseif what == 'button' then
             settings[group .. 'Min'] = not settings[group .. 'Min']
@@ -425,7 +425,7 @@ windower.register_event('mouse', function(kind, x, y, delta, blocked)
     if kind == 1 then
         local group = classic.hit(x, y)
         if group then
-            group = settings.SideBySide and 'Recast' or group
+            group = settings.Attach ~= 'none' and 'Recast' or group
             local left, top = classic.spot(group)
             drag = {group = group, dx = x - left, dy = y - top}
             return true
@@ -436,7 +436,6 @@ windower.register_event('mouse', function(kind, x, y, delta, blocked)
         next_update = 0
     elseif kind == 2 and drag then
         drag = nil
-        keep_on_screen(classic)
         settings:save()
         return true
     end
@@ -492,7 +491,8 @@ local HELP = {
     '//trx lock|unlock   stop or allow dragging',
     '//trx size <50-300>   size in percent',
     '//trx width <120-600>   width of Cooldowns and Buffs',
-    '//trx side [on|off]   keep buffs beside cooldowns, moving together',
+    '//trx snap [on|off]   join Cooldowns and Buffs when one is dragged near the other',
+    '//trx snap right|left|below|above|none   put Buffs there, or separate them',
     '//trx frame|titles [on|off]   the game\'s window frame / its title',
     '//trx slim [on|off]   smaller rows',
     '//trx menus|cutscene [on|off]   hide while a menu is open / in cutscenes',
@@ -508,9 +508,6 @@ local function flip(key, label, arg)
         value = true
     elseif arg == 'off' then
         value = false
-    end
-    if key == 'SideBySide' and not value and settings.SideBySide then
-        settings.BuffsX, settings.BuffsY = display().spot('Buffs')     -- split where they stand
     end
     settings[key] = value
     settings:save()
@@ -552,7 +549,6 @@ local SWITCHES = {
     slim = {'SlimMode', 'Slim rows'},
     control = {'Control', 'The small window'},
     autohide = {'AutoHide', 'Hiding empty windows'},
-    side = {'SideBySide', 'Side by side'},
     frame = {'Frame', 'Window frame'},
     titles = {'Titles', 'Window titles'},
     menus = {'HideInMenus', 'Hiding while a menu is open'},
@@ -603,6 +599,24 @@ windower.register_event('addon command', function(command, ...)
     elseif command == 'show' or command == 'hide' or command == 'toggle' then
         local on = command == 'show' or command == 'toggle' and not settings.Visible
         set('Visible', on, on and 'Shown.' or 'Hidden. //trx show brings the windows back.')
+    elseif command == 'snap' or command == 'side' then
+        local where = (args[1] or ''):lower()
+        if command == 'side' then
+            where = where == 'off' and 'none' or 'right'
+        elseif where == '' then
+            where = settings.Snap and 'off' or 'on'
+        end
+        if where == 'on' or where == 'off' then
+            set('Snap', where == 'on', 'Snapping ' .. where .. '.'
+                .. (where == 'off' and settings.Attach ~= 'none' and ' (Still joined: //trx snap none separates them.)' or ''))
+        elseif where == 'none' then
+            settings.BuffsX, settings.BuffsY = display().spot('Buffs')     -- separate where they stand
+            set('Attach', 'none', 'Cooldowns and Buffs are separate.')
+        elseif where == 'right' or where == 'left' or where == 'below' or where == 'above' then
+            set('Attach', where, 'Buffs is ' .. where .. (where:match('t$') and ' of' or '') .. ' Cooldowns. Dragging Cooldowns moves both.')
+        else
+            chat('Use: //trx snap [on|off|right|left|below|above|none]')
+        end
     elseif command == 'min' or command == 'max' then
         local which = (args[1] or 'all'):lower()
         local cooldowns = which == 'all' or which:match('^cool') or which:match('^recast')

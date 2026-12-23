@@ -181,7 +181,12 @@ end
 function display.spot(group)
     local l = layout()
     local width = l.bg[1] + l.bg[3]
-    return rows.spot(group, width, width, settings)
+    if group == 'Buffs' and settings.Attach ~= 'none' then
+        local line = l.height + settings.BarSpacing
+        return rows.beside(settings.Attach, settings.RecastX, settings.RecastY, width, shown.Recast * line,
+            shown.Buffs * line, shown.Recast > 0, 8, 4)
+    end
+    return settings[group .. 'X'], settings[group .. 'Y']
 end
 
 function display.draw(groups, now)
@@ -189,6 +194,7 @@ function display.draw(groups, now)
     for _, group in ipairs(GROUPS) do
         local list = rows.pick(groups[group], settings[group .. 'TimerLimit'], settings)
         local pooled, count = pool[group], #list
+        shown[group] = math.min(count, settings[group .. 'TimerLimit'])
         local x, y = display.spot(group)
         for i = 1, count do
             pooled[i] = pooled[i] or make_row(group, i)

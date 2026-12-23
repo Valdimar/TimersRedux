@@ -1,6 +1,6 @@
 # TimersRedux
 
-**Version 2.9**
+**Version 2.10**
 
 A Lua addon version of Windower 4's **Timers** plugin: recast bars, durations of the buffs you cast,
 and custom timers. It uses the plugin's own settings names, commands and icon folder.
@@ -58,7 +58,8 @@ a small clock.
 | `//trx size <50-300>` | Size in percent (100 = the size of the game's own windows) |
 | `//trx width <120-600>` | Width of Cooldowns and Buffs (default 190). Both are always the same width, whatever is in them; a name that doesn't fit is shortened, keeping its tag (`Carcharian V.. [Bob]`) |
 | `//trx slim [on\|off]` | Smaller rows |
-| `//trx side [on\|off]` | Keep Buffs beside Cooldowns, moving together (off) |
+| `//trx snap [on\|off]` | Join Cooldowns and Buffs when one is dragged near the other (on) |
+| `//trx snap right\|left\|below\|above` / `none` | Put Buffs on that side of Cooldowns / separate them |
 | `//trx frame [on\|off]` / `titles [on\|off]` | The game's window frame / the titles (both on) |
 | `//trx menus [on\|off]` / `cutscene [on\|off]` | Hide while a menu is open (off) / in cutscenes and NPC talk (on) |
 | `//trx ui nui\|classic` | Drawn with nui, or plain bars without it |
@@ -68,6 +69,10 @@ a small clock.
 | `//trx reload` | Read the settings file again |
 
 Drag any window with the left button (`//trx move` brings up the empty ones too). The buttons still work while the windows are locked. Positions are saved per character.
+
+**Snapping:** drag Cooldowns or Buffs near the other and it clicks into place beside, above or below it.
+Joined, dragging Cooldowns moves both; pull Buffs away to separate them. Buffs underneath follows as Cooldowns
+gets taller and shorter, and takes its place while Cooldowns is hidden.
 
 `create` and `delete` work like the plugin's, so GearSwap files and addons that send `timers c ...`
 need no change. Put quotes round a name with spaces. Icons are paths inside `plugins/icons/`, such as

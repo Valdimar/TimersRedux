@@ -69,16 +69,19 @@ function rows.look(timer, now, settings)
     return look
 end
 
--- Where a window goes, in UI pixels. Side by side, Buffs sits just right of Recast and both go by
--- Recast's position, moved left if the pair wouldn't fit on the screen. widths: UI pixels.
-local BESIDE = 8
-function rows.spot(group, recast_width, buffs_width, settings)
-    if not settings.SideBySide then
-        return settings[group .. 'X'], settings[group .. 'Y']
+-- Where Buffs goes when it's snapped to Cooldowns: 'right', 'left', 'below' or 'above' it, in any one unit.
+-- Cooldowns is at cx, cy; both are w wide; hc and hb are their heights. Below, Buffs takes Cooldowns' place
+-- while Cooldowns isn't showing.
+rows.SIDES = {'right', 'left', 'below', 'above'}
+function rows.beside(side, cx, cy, w, hc, hb, showing, across, down)
+    if side == 'right' then
+        return cx + w + across, cy
+    elseif side == 'left' then
+        return cx - w - across, cy
+    elseif side == 'below' then
+        return cx, showing and cy + hc + down or cy
     end
-    local screen = windower.get_windower_settings().ui_x_res
-    local x = math.max(0, math.min(settings.RecastX, screen - recast_width - BESIDE - buffs_width))
-    return group == 'Buffs' and x + recast_width + BESIDE or x, settings.RecastY
+    return cx, cy - hb - down
 end
 
 -- The first icon in the plugin's icon folder that exists, or the addon's own clock.
