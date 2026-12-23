@@ -154,7 +154,7 @@ function view.apply()
 end
 
 -- Full rows: icon, then name and time over the bar. SlimMode: a small icon and a thin bar.
--- GraphicalMode off: text only.
+-- GraphicalMode off: text only. Icons off: names keep the room they had, so the window is narrower.
 local function layout()
     local l
     if not settings.GraphicalMode then
@@ -163,6 +163,11 @@ local function layout()
         l = {row = 20, icon = SMALL, bar_y = 15, bar = 4}
     else
         l = {row = 27, icon = ICON, bar_y = 16, bar = 10}
+    end
+    l.indent = l.icon > 0 and l.icon + 5 or 0       -- from the row's edge to its text
+    l.saved = 0                                     -- how much narrower the window is without icons
+    if not settings.Icons then
+        l.icon, l.indent, l.saved = 0, 0, l.indent
     end
     l.pad, l.top, l.bottom = 0, 0, 0
     if settings.Frame then
@@ -204,7 +209,8 @@ end
 -- Cooldowns and Buffs are always this wide, whatever is in them.
 local function window_width()
     local title = max(measure(wtitle, TITLE.Recast), measure(wtitle, TITLE.Buffs)) + 47 + 14
-    return floor(max((tonumber(settings.Width) or 190) + layout().pad * 2, title) + 0.5)
+    local l = layout()
+    return floor(max((tonumber(settings.Width) or 190) - l.saved + l.pad * 2, title) + 0.5)
 end
 
 -- The minimize (-) or maximize (+) button for a window, drawn like Nexus's. Its top left corner is x, y.
@@ -280,7 +286,7 @@ end
 -- How each row looks.
 local function plan(list, now)
     local l = layout()
-    local indent = l.icon > 0 and l.icon + 5 or 0
+    local indent = l.indent
     local looks = {}
     for i, timer in ipairs(list) do
         local look = rows.look(timer, now, settings)
@@ -316,13 +322,13 @@ local function build(group, list, l, indent, looks, x, y, w)
         local look = looks[i]
         local top = y + l.top + (i - 1) * (l.row + spacing)
         local tint = color(look.r, look.g, look.b)
-        local ink = (settings.TextColoring or look.flash and l.icon == 0) and tint or plain
-        if l.icon > 0 then
-            -- the bar runs out from the icon's edge
+        local ink = (settings.TextColoring or look.flash and not l.bar) and tint or plain
+        if l.bar then
+            -- the bar runs out from the icon's edge, or the row's
             local bar_x = x + l.pad + l.icon
             strip(b, 'groove', bar_x, top + l.bar_y, right - bar_x, l.bar, groove)
             strip(b, 'fill', bar_x, top + l.bar_y + 1, floor((right - bar_x - 2) * look.fill + 0.5), l.bar - 2, tint)
-            local pic = picture(rows.icon(timer.icons))
+            local pic = l.icon > 0 and picture(rows.icon(timer.icons))
             if pic then
                 b:pic(pic.handle, x + l.pad, top, l.icon, l.icon, 0, 0, pic.w, pic.h, 'FFFFFFFF',
                     pic.w == l.icon and f == 1 and 'point' or 'linear')

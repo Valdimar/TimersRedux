@@ -1,6 +1,6 @@
 # TimersRedux
 
-**Version 2.11**
+**Version 2.12**
 
 A Lua addon version of Windower 4's **Timers** plugin: recast bars, durations of the buffs you cast,
 and custom timers. It uses the plugin's own settings names, commands and icon folder.
@@ -58,6 +58,7 @@ a small clock.
 | `//trx size <50-300>` | Size in percent (100 = the size of the game's own windows) |
 | `//trx width <120-600>` | Width of Cooldowns and Buffs (default 190). Both are always the same width, whatever is in them; a name that doesn't fit is shortened, keeping its tag (`Carcharian V.. [Bob]`) |
 | `//trx slim [on\|off]` | Smaller rows |
+| `//trx icons [on\|off]` | The icon on each row (on). Without them the windows are narrower by the icon's width, and names keep the same room |
 | `//trx snap [on\|off]` | Join Cooldowns and Buffs when one is dragged near the other (on) |
 | `//trx snap right\|left\|below\|above` / `none` | Put Buffs on that side of Cooldowns / separate them |
 | `//trx frame [on\|off]` / `titles [on\|off]` | The game's window frame / the titles (both on) |

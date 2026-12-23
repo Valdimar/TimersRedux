@@ -8,7 +8,7 @@ Drawn with nui (nui_view.lua); classic.lua is the plain display it falls back to
 
 _addon.name = 'TimersRedux'
 _addon.author = 'Valdimar'
-_addon.version = '2.11'
+_addon.version = '2.12'
 _addon.commands = {'timersredux', 'trx', 'timers'}      -- 'timers' is what other addons send
 
 -- Says in chat when a newer version is on GitHub (once per load; see update_check.lua)
@@ -51,7 +51,7 @@ local defaults = {
     Display = 'nui', Visible = true, Lock = false, HideInCutscene = true, HideInMenus = false,
     SideBySide = false,             -- 2.1's way of joining the windows: Attach now
     Snap = true, Attach = 'none',   -- join windows dragged together; where Buffs is joined to Cooldowns
-    Frame = true, Titles = true, Width = 190, Size = 100, Scale = 'ui', Mouse = 'ui',
+    Frame = true, Titles = true, Icons = true, Width = 190, Size = 100, Scale = 'ui', Mouse = 'ui',
     RecastMin = false, BuffsMin = false,            -- minimized
     Control = true, ControlX = 900, ControlY = 50,  -- the small window with the buttons
     AutoHide = true,                               -- hide a window with nothing in it
@@ -495,6 +495,7 @@ local HELP = {
     '//trx snap right|left|below|above|none   put Buffs there, or separate them',
     '//trx frame|titles [on|off]   the game\'s window frame / its title',
     '//trx slim [on|off]   smaller rows',
+    '//trx icons [on|off]   the icon on each row; without them the windows are narrower',
     '//trx menus|cutscene [on|off]   hide while a menu is open / in cutscenes',
     '//trx ui nui|classic   game windows, or the plain bars',
     '//trx status   how nui is doing',
@@ -547,6 +548,7 @@ local SWITCHES = {
     recast = {'EnableRecast', 'Recast bars'},
     buffs = {'EnableBuffs', 'Buff timers'},
     slim = {'SlimMode', 'Slim rows'},
+    icons = {'Icons', 'Icons'},
     control = {'Control', 'The small window'},
     autohide = {'AutoHide', 'Hiding empty windows'},
     frame = {'Frame', 'Window frame'},

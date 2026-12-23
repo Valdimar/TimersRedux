@@ -18,7 +18,11 @@ local function layout()
     local slim = settings.SlimMode
     local graphical = settings.GraphicalMode
     local line = math.floor(settings.FontSize * 1.7 + 0.5)
-    if not graphical then
+    if graphical and not settings.Icons then
+        local h = slim and math.max(14, line + 1) or line + BAR_H + 2
+        return {height = h + 1, text_x = slim and 3 or 0, text_y = 0, width = BAR_W - (slim and 6 or 0),
+            bg = {0, slim and 0 or h - BAR_H, BAR_W, slim and h or BAR_H}}
+    elseif not graphical then
         return {height = line + 2, text_x = 2, text_y = 0, width = BAR_W, bg = {0, 0, BAR_W + 4, line + 2}}
     elseif slim then
         local h = math.max(14, line + 1)
@@ -79,7 +83,7 @@ local function show_row(row, on)
     local graphical = on and settings.GraphicalMode
     prim.set_visibility(row.bg, on)
     prim.set_visibility(row.bar, graphical)
-    prim.set_visibility(row.icon, graphical)
+    prim.set_visibility(row.icon, graphical and settings.Icons)
     text.set_visibility(row.name, on)
     text.set_visibility(row.time, on)
 end
